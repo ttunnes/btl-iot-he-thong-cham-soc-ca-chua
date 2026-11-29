@@ -5,9 +5,8 @@
 #include "esp_camera.h"
 
 // ================= 1. CẤU HÌNH HOTSPOT LAPTOP & SERVER =================
-// Điền đúng tên và mật khẩu Mobile Hotspot của laptop trước khi nạp
-const char* ssid       = "tunne1";
-const char* password   = "Thnhtung1!@";
+const char* ssid       = "YOUR_WIFI_SSID";
+const char* password   = "YOUR_WIFI_PASSWORD";
 const char* serverHost = "192.168.137.1";
 const int   serverPort = 3000;
 
@@ -752,6 +751,9 @@ void loop() {
     server.handleClient();
   }
 
+  // Cập nhật lại mốc thời gian sau khi xử lý HTTP để tránh tràn số âm (unsigned long underflow)
+  now = millis();
+
   // ================= XỬ LÝ MÁY TRẠNG THÁI BƠM =================
   if (wateringState == STATE_PUMPING) {
     // 1. Giám sát mực nước (bỏ qua 1.5s đầu lúc bơm vừa đề-pa để tránh nhiễu khởi động)
@@ -777,6 +779,7 @@ void loop() {
     }
 
     // 2. Hết thời gian bơm của nhịp hiện tại (5s AUTO / 15s MANUAL)
+    now = millis();
     if (now - stateStartTime >= pumpDurationMs) {
       setRelayPhysical(false);
 
@@ -784,7 +787,7 @@ void loop() {
         finishWateringSession("MANUAL_TARGET_REACHED");
       } else {
         wateringState  = STATE_SOAKING;
-        stateStartTime = now;
+        stateStartTime = millis();
         Serial.printf("[SOAK] Nghi 5s sau nhip %d/%d de do cam bien dat...\n", currentCycle, maxCycles);
       }
     }
@@ -810,8 +813,8 @@ void loop() {
           currentCycle++;
           lowWaterHits       = 0;
           wateringState      = STATE_PUMPING;
-          stateStartTime     = now;
-          lastWaterCheckTime = now;
+          stateStartTime     = millis();
+          lastWaterCheckTime = stateStartTime;
           setRelayPhysical(true);
           Serial.printf("[NEXT] Chua du am (%d%% < %d%%) -> Bat nhip %d/%d\n",
                         soilPct, targetMoisturePct, currentCycle, maxCycles);
@@ -821,7 +824,9 @@ void loop() {
   }
 
   // ================= CHU KỲ GỬI ẢNH ĐỊNH KỲ 2 GIỜ =================
-  if (lastAutoTime == 0 || (now - lastAutoTime >= AUTO_INTERVAL_MS)) {
+  // Chỉ chạy khi bơm đang nghỉ (STATE_IDLE) để không làm trễ thời gian ngắt bơm
+  now = millis();
+  if (wateringState == STATE_IDLE && (lastAutoTime == 0 || (now - lastAutoTime >= AUTO_INTERVAL_MS))) {
     lastAutoTime = now;
     sendAutoReportToServer();
   }

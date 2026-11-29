@@ -213,24 +213,6 @@
       align-items: center;
       gap: 8px;
     }
-    @media (max-width: 600px) {
-      body { padding: 10px; }
-      .card { padding: 14px; }
-      .controls > button { flex: 1 1 145px; min-height: 44px; }
-      .table-wrap thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-      .table-wrap tbody, .table-wrap tr, .table-wrap table { display: block; }
-      .table-wrap tr { padding: 8px 0; border-bottom: 1px solid #d1d5db; }
-      .table-wrap td { display: grid; grid-template-columns: 6.5rem 1fr; gap: 6px; align-items: center; border: 0; padding: 3px 0; overflow-wrap: anywhere; }
-      .table-wrap td::before { color: #526174; font-size: 12px; }
-      .table-wrap td:nth-child(1)::before { content: "Thời gian"; }
-      .table-wrap td:nth-child(2)::before { content: "Ảnh"; }
-      .table-wrap td:nth-child(3)::before { content: "Giai đoạn AI"; }
-      .table-wrap td:nth-child(4)::before { content: "Độ ẩm đất"; }
-      .table-wrap td:nth-child(5)::before { content: "Mức nước"; }
-      .table-wrap td:nth-child(6)::before { content: "Trạng thái"; }
-      .table-wrap td[colspan] { display: block; }
-      .table-wrap td[colspan]::before { content: none; }
-    }
   </style>
 </head>
 <body>
@@ -330,7 +312,7 @@
   </div>
 
   <script>
-    const API_BASE = window.location.origin;
+    const API_BASE = "http://localhost:3000";
 
     let currentPage = 1;
     let totalPages = 1;
