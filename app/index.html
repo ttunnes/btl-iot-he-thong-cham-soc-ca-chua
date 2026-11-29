@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Chăm Sóc Cà Chua IoT</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f3f5f8;
+      color: #1f2937;
+      padding: 20px;
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+      border: 1px solid #e5e7eb;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #111827;
+    }
+    .controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+    button:hover:not(:disabled) { opacity: 0.92; }
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-green   { background: #16a34a; color: #fff; }
+    .btn-red     { background: #dc2626; color: #fff; }
+    .btn-outline {
+      background: #f9fafb;
+      color: #374151;
+      border: 1px solid #d1d5db;
+      padding: 6px 12px;
+      font-size: 13px;
+    }
+
+    .alert-box {
+      margin-top: 14px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      display: none;
+    }
+    .alert-box.show { display: block; }
+    .alert-ok {
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+    }
+    .alert-err {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 860px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    .cam-wrapper {
+      background: #111827;
+      border-radius: 10px;
+      overflow: hidden;
+      aspect-ratio: 4 / 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .cam-wrapper img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 520px) {
+      .metrics-grid { grid-template-columns: 1fr; }
+    }
+    .metric-box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .metric-label {
+      font-size: 12.5px;
+      color: #6b7280;
+      font-weight: 500;
+    }
+    .metric-value {
+      font-size: 18px;
+      font-weight: 700;
+      color: #111827;
+    }
+    .metric-sub {
+      font-size: 12px;
+      color: #6b7280;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      width: fit-content;
+    }
+    .badge-ok   { background: #dcfce7; color: #166534; }
+    .badge-err  { background: #fee2e2; color: #991b1b; }
+    .badge-warn { background: #fef3c7; color: #92400e; }
+    .badge-info { background: #dbeafe; color: #1e40af; }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 4px 0;
+    }
+    .progress-fill {
+      height: 100%;
+      background: #2563eb;
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+    .progress-fill.low { background: #dc2626; }
+
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid #e5e7eb;
+      vertical-align: middle;
+    }
+    th {
+      background: #f9fafb;
+      color: #4b5563;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .thumb {
+      width: 60px;
+      height: 45px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid #e5e7eb;
+      background: #f3f4f6;
+    }
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 14px;
+      font-size: 13px;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    @media (max-width: 600px) {
+      body { padding: 10px; }
+      .card { padding: 14px; }
+      .controls > button { flex: 1 1 145px; min-height: 44px; }
+      .table-wrap thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .table-wrap tbody, .table-wrap tr, .table-wrap table { display: block; }
+      .table-wrap tr { padding: 8px 0; border-bottom: 1px solid #d1d5db; }
+      .table-wrap td { display: grid; grid-template-columns: 6.5rem 1fr; gap: 6px; align-items: center; border: 0; padding: 3px 0; overflow-wrap: anywhere; }
+      .table-wrap td::before { color: #526174; font-size: 12px; }
+      .table-wrap td:nth-child(1)::before { content: "Thời gian"; }
+      .table-wrap td:nth-child(2)::before { content: "Ảnh"; }
+      .table-wrap td:nth-child(3)::before { content: "Giai đoạn AI"; }
+      .table-wrap td:nth-child(4)::before { content: "Độ ẩm đất"; }
+      .table-wrap td:nth-child(5)::before { content: "Mức nước"; }
+      .table-wrap td:nth-child(6)::before { content: "Trạng thái"; }
+      .table-wrap td[colspan] { display: block; }
+      .table-wrap td[colspan]::before { content: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 1. ĐIỀU KHIỂN THIẾT BỊ -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Điều khiển thiết bị tức thời</div>
+      </div>
+      <div class="controls">
+        <button id="btnCheck" class="btn-primary" onclick="checkNow()">Kiểm tra ảnh &amp; cảm biến ngay</button>
+        <button id="btnPumpToggle" class="btn-green" onclick="togglePump()">Bật máy bơm</button>
+      </div>
+      <div id="alertBox" class="alert-box"></div>
+    </div>
+
+    <!-- 2. CAMERA & THÔNG SỐ HIỆN TẠI -->
+    <div class="main-grid">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Ảnh mới nhất từ OV3660</div>
+          <div class="header-actions">
+            <span id="badgeAction" class="badge badge-info">Chờ dữ liệu</span>
+            <input type="file" id="fileReplaceImage" accept="image/*" style="display:none" onchange="uploadReplaceImage(event)" />
+            <button class="btn-outline" onclick="document.getElementById('fileReplaceImage').click()">Chọn ảnh thay thế</button>
+          </div>
+        </div>
+        <div class="cam-wrapper">
+          <img id="latestImg" src="" alt="Chưa có ảnh từ camera OV3660" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Thông số hiện tại</div>
+        </div>
+        <div class="metrics-grid">
+          <div class="metric-box">
+            <div class="metric-label">Giai đoạn sinh trưởng (AI)</div>
+            <div id="valStage" class="metric-value">--</div>
+            <div id="valStageSub" class="metric-sub">Độ tin cậy: -- | Ngưỡng ẩm: --</div>
+          </div>
+
+          <div class="metric-box">
+            <div class="metric-label">Độ ẩm đất (HW-080)</div>
+            <div id="valSoil"><span class="badge badge-info">--</span></div>
+            <div id="valSoilSub" class="metric-sub">Độ ẩm hiện tại: -- (Mục tiêu: --)</div>
+          </div>
+
+          <div class="metric-box">
+            <div class="metric-label">Lượng nước còn lại</div>
+            <div id="valWater" class="metric-value">--</div>
+            <div class="progress-track">
+              <div id="waterBar" class="progress-fill"></div>
+            </div>
+            <div id="valWaterSub" class="metric-sub">Khoảng cách: --</div>
+          </div>
+
+          <div class="metric-box">
+            <div class="metric-label">Trạng thái máy bơm</div>
+            <div id="valPump"><span class="badge badge-err">ĐANG TẮT</span></div>
+            <div class="metric-sub">Tự động: 5s/nhịp | Thủ công: 15s/nhịp (tối đa 3 nhịp)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. LỊCH SỬ HOẠT ĐỘNG -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Lịch sử hoạt động &amp; tưới tiêu</div>
+        <button class="btn-outline" onclick="loadHistory(currentPage)">Làm mới</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Thời gian</th>
+              <th>Ảnh</th>
+              <th>Giai đoạn AI</th>
+              <th>Độ ẩm đất</th>
+              <th>Mực nước</th>
+              <th>Hành động / Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody">
+            <tr><td colspan="6" style="text-align:center;color:#6b7280;">Đang tải lịch sử...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pagination">
+        <button id="btnPrevPage" class="btn-outline" onclick="changePage(-1)">Trang trước</button>
+        <span id="pageInfo">Trang 1 / 1</span>
+        <button id="btnNextPage" class="btn-outline" onclick="changePage(1)">Trang sau</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = window.location.origin;
+
+    let currentPage = 1;
+    let totalPages = 1;
+    let isPumpActive = false;
+    let isTogglingPump = false;
+
+    const STAGE_LABELS = {
+      seedling: "Cây con (Seedling)",
+      flowering: "Ra hoa (Flowering)",
+      fruiting: "Ra quả (Fruiting)",
+      unknown: "Chưa xác định (Unknown)"
+    };
+
+    const ACTION_BADGES = {
+      WATER_NOW: { text: "Tưới tự động", cls: "badge-info" },
+      NO_WATER: { text: "Không cần tưới", cls: "badge-ok" },
+      MANUAL_ON: { text: "Tưới thủ công", cls: "badge-info" },
+      MANUAL_USER_STOP: { text: "Dừng thủ công", cls: "badge-warn" },
+      MANUAL_TARGET_REACHED: { text: "Thủ công đạt ẩm", cls: "badge-ok" },
+      AUTO_TARGET_REACHED: { text: "Tự động đạt ẩm", cls: "badge-ok" },
+      MANUAL_MAX_CYCLES_STILL_DRY: { text: "Hết 3 nhịp vẫn khô", cls: "badge-err" },
+      AUTO_MAX_CYCLES_STILL_DRY: { text: "Hết 3 nhịp vẫn khô", cls: "badge-err" },
+      PUMP_STOPPED_LOW_WATER: { text: "Ngắt do cạn nước", cls: "badge-err" },
+      PUMP_BLOCKED_LOW_WATER: { text: "Chặn do cạn nước", cls: "badge-err" },
+      PERIODIC_CHECK_LOW_WATER: { text: "Cảnh báo cạn nước", cls: "badge-err" }
+    };
+
+    const AUTO_STOP_MESSAGES = {
+      MANUAL_TARGET_REACHED: {
+        text: "Cơ chế tưới đã xong: Độ ẩm đất đạt yêu cầu, máy bơm đã tự tắt!",
+        isError: false
+      },
+      AUTO_TARGET_REACHED: {
+        text: "Tưới tự động hoàn tất: Độ ẩm đất đã đạt yêu cầu, máy bơm đã tự tắt!",
+        isError: false
+      },
+      MANUAL_MAX_CYCLES_STILL_DRY: {
+        text: "Cảnh báo: Đã tưới đủ 3 chu kỳ nhưng đất vẫn khô, máy bơm đã tự dừng!",
+        isError: true
+      },
+      AUTO_MAX_CYCLES_STILL_DRY: {
+        text: "Cảnh báo: Tưới tự động đủ 3 chu kỳ nhưng đất vẫn khô, máy bơm đã tự dừng!",
+        isError: true
+      },
+      PUMP_STOPPED_LOW_WATER: {
+        text: "Cảnh báo: Bể nước chạm ngưỡng cạn, máy bơm đã tự ngắt khẩn cấp!",
+        isError: true
+      }
+    };
+
+    function showAlert(message, isError = false) {
+      const box = document.getElementById("alertBox");
+      box.textContent = message;
+      box.className = `alert-box show ${isError ? "alert-err" : "alert-ok"}`;
+    }
+
+    function updatePumpToggleButton(pumpOn) {
+      const btn = document.getElementById("btnPumpToggle");
+      if (!btn) return;
+      btn.className = pumpOn ? "btn-red" : "btn-green";
+      btn.textContent = pumpOn ? "Tắt máy bơm" : "Bật máy bơm";
+    }
+
+    function renderActionBadge(action) {
+      const cfg = ACTION_BADGES[action] || { text: action || "Chờ dữ liệu", cls: "badge-info" };
+      return `<span class="badge ${cfg.cls}">${cfg.text}</span>`;
+    }
+
+    function resolveImageUrl(path) {
+      if (!path) return "";
+      if (path.startsWith("http://") || path.startsWith("https://")) return path;
+      const cleanPath = path.startsWith("/") ? path : `/${path}`;
+      return `${API_BASE}${cleanPath}`;
+    }
+
+    function renderStatus(data) {
+      if (!data) return;
+
+      // 1. Giai đoạn sinh trưởng AI
+      const stageKey = (data.stage || "unknown").toLowerCase();
+      const targetMoisture = data.target_moisture ?? 65;
+      const confidenceStr = (data.confidence !== undefined && data.confidence !== null)
+        ? `${Number(data.confidence).toFixed(1)}%`
+        : "--";
+      document.getElementById("valStage").textContent = STAGE_LABELS[stageKey] || data.stage || "--";
+      document.getElementById("valStageSub").textContent =
+        `Độ tin cậy: ${confidenceStr} | Ngưỡng ẩm: ${targetMoisture}%`;
+
+      // 2. Độ ẩm đất
+      const soilDry = Boolean(data.soil_dry);
+      const soilPct = data.soil_percent ?? (soilDry ? 35 : 80);
+      document.getElementById("valSoil").innerHTML = soilDry
+        ? '<span class="badge badge-err">ĐẤT KHÔ</span>'
+        : '<span class="badge badge-ok">ĐẤT ẨM</span>';
+      document.getElementById("valSoilSub").textContent =
+        `Độ ẩm hiện tại: ${soilPct}% (Mục tiêu: ${targetMoisture}%)`;
+
+      // 3. Mực nước bể
+      const waterPct = data.water_percent;
+      const distCm = data.water_distance_cm;
+      const waterBar = document.getElementById("waterBar");
+      if (waterPct === undefined || waterPct === null || waterPct < 0) {
+        document.getElementById("valWater").textContent = "Lỗi cảm biến";
+        document.getElementById("valWaterSub").textContent = "Khoảng cách: --";
+        waterBar.style.width = "0%";
+        waterBar.classList.add("low");
+      } else {
+        document.getElementById("valWater").textContent = `${waterPct}%`;
+        document.getElementById("valWaterSub").textContent =
+          `Khoảng cách: ${Number(distCm).toFixed(1)} cm`;
+        waterBar.style.width = `${Math.max(0, Math.min(100, waterPct))}%`;
+        waterBar.classList.toggle("low", Boolean(data.water_low) || waterPct <= 15);
+      }
+
+      // 4. Trạng thái máy bơm & tự động chuyển nút khi cơ chế chạy xong
+      const prevPumpActive = isPumpActive;
+      isPumpActive = Boolean(data.pump_on);
+      updatePumpToggleButton(isPumpActive);
+
+      if (prevPumpActive && !isPumpActive) {
+        const info = AUTO_STOP_MESSAGES[data.action] || {
+          text: "Cơ chế tưới đã chạy xong, máy bơm đã tự tắt!",
+          isError: false
+        };
+        showAlert(info.text, info.isError);
+        currentPage = 1;
+        loadHistory(1);
+      }
+
+      document.getElementById("valPump").innerHTML = isPumpActive
+        ? '<span class="badge badge-ok">ĐANG BẬT</span>'
+        : '<span class="badge badge-err">ĐANG TẮT</span>';
+
+      // 5. Badge hành động & ảnh mới nhất
+      const actionBadge = document.getElementById("badgeAction");
+      const cfg = ACTION_BADGES[data.action] || { text: data.action || "Sẵn sàng", cls: "badge-info" };
+      actionBadge.className = `badge ${cfg.cls}`;
+      actionBadge.textContent = cfg.text;
+
+      const imgEl = document.getElementById("latestImg");
+      const imgUrl = data.image_url ? resolveImageUrl(data.image_url) : `${API_BASE}/latest.jpg`;
+      const cacheBust = data.timestamp ? encodeURIComponent(data.timestamp) : Date.now();
+      imgEl.src = `${imgUrl}${imgUrl.includes("?") ? "&" : "?"}t=${cacheBust}`;
+    }
+
+    async function loadStatus() {
+      if (isTogglingPump) return;
+      try {
+        const res = await fetch(`${API_BASE}/api/status`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!isTogglingPump) renderStatus(data);
+      } catch (err) {
+        console.error("Lỗi tải trạng thái:", err);
+      }
+    }
+
+    async function checkNow() {
+      const btn = document.getElementById("btnCheck");
+      btn.disabled = true;
+      btn.textContent = "Đang kiểm tra...";
+      try {
+        const res = await fetch(`${API_BASE}/api/control/check`, { method: "POST" });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Không thể kiểm tra thiết bị lúc này");
+        showAlert("Đã cập nhật ảnh mới nhất và thông số cảm biến!");
+        await loadStatus();
+        currentPage = 1;
+        await loadHistory(1);
+      } catch (err) {
+        showAlert(err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Kiểm tra ảnh & cảm biến ngay";
+      }
+    }
+
+    async function togglePump() {
+      const btn = document.getElementById("btnPumpToggle");
+      const action = isPumpActive ? "off" : "on";
+      isTogglingPump = true;
+      btn.disabled = true;
+
+      try {
+        const res = await fetch(`${API_BASE}/api/control/pump/${action}`, { method: "POST" });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Lỗi điều khiển máy bơm");
+
+        if (action === "on") {
+          isPumpActive = true;
+          updatePumpToggleButton(true);
+          const modeNote = data.single_shot
+            ? "Độ ẩm gần/đạt ngưỡng — bơm 15s rồi tự dừng."
+            : "Bơm 15s, nghỉ 5s đo lại (tối đa 3 nhịp).";
+          showAlert(`Đã bật máy bơm! ${modeNote}`);
+        } else {
+          isPumpActive = false;
+          updatePumpToggleButton(false);
+          showAlert("Đã tắt máy bơm theo lệnh người dùng và lưu vào lịch sử!");
+          currentPage = 1;
+          await loadHistory(1);
+        }
+      } catch (err) {
+        showAlert(err.message, true);
+      } finally {
+        isTogglingPump = false;
+        btn.disabled = false;
+        await loadStatus();
+      }
+    }
+
+    async function uploadReplaceImage(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const formData = new FormData();
+      formData.append("image", file);
+
+      try {
+        showAlert("Đang phân tích ảnh thay thế...");
+        const res = await fetch(`${API_BASE}/api/control/replace-image`, {
+          method: "POST",
+          body: formData
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Không thể tải ảnh thay thế");
+        showAlert(`Đã thay ảnh và cập nhật giai đoạn: ${STAGE_LABELS[data.stage] || data.stage}`);
+        await loadStatus();
+        currentPage = 1;
+        await loadHistory(1);
+      } catch (err) {
+        showAlert(err.message, true);
+      } finally {
+        event.target.value = "";
+      }
+    }
+
+    async function loadHistory(page = 1) {
+      try {
+        const res = await fetch(`${API_BASE}/api/history?page=${page}&limit=10`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const items = data.items || data.records || [];
+        currentPage = data.page || page;
+        totalPages = data.total_pages || 1;
+
+        const tbody = document.getElementById("historyBody");
+        if (!items.length) {
+          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#6b7280;">Chưa có dữ liệu lịch sử.</td></tr>';
+        } else {
+          tbody.innerHTML = items.map(row => {
+            const stageKey = (row.stage || "unknown").toLowerCase();
+            const stageName = STAGE_LABELS[stageKey] || row.stage || "--";
+            const soilText = row.soil_dry
+              ? `<span class="badge badge-err">Khô (${row.soil_percent ?? 35}%)</span>`
+              : `<span class="badge badge-ok">Ẩm (${row.soil_percent ?? 80}%)</span>`;
+            const waterText = (row.water_percent === undefined || row.water_percent === null || row.water_percent < 0)
+              ? "Lỗi cảm biến"
+              : `${row.water_percent}% (${Number(row.water_distance_cm ?? 0).toFixed(1)} cm)`;
+            const imgCell = row.image_url
+              ? `<img class="thumb" src="${resolveImageUrl(row.image_url)}" alt="Ảnh" />`
+              : "--";
+
+            return `
+              <tr>
+                <td>${row.timestamp || "--"}</td>
+                <td>${imgCell}</td>
+                <td>${stageName}</td>
+                <td>${soilText}</td>
+                <td>${waterText}</td>
+                <td>${renderActionBadge(row.action)}</td>
+              </tr>
+            `;
+          }).join("");
+        }
+
+        document.getElementById("pageInfo").textContent = `Trang ${currentPage} / ${totalPages}`;
+        document.getElementById("btnPrevPage").disabled = currentPage <= 1;
+        document.getElementById("btnNextPage").disabled = currentPage >= totalPages;
+      } catch (err) {
+        console.error("Lỗi tải lịch sử:", err);
+      }
+    }
+
+    function changePage(delta) {
+      const next = currentPage + delta;
+      if (next >= 1 && next <= totalPages) {
+        loadHistory(next);
+      }
+    }
+
+    // Khởi chạy và đồng bộ tự động (3s cập nhật trạng thái bơm, 10s cập nhật lịch sử)
+    loadStatus();
+    loadHistory(1);
+    setInterval(loadStatus, 3000);
+    setInterval(() => loadHistory(currentPage), 10000);
+  </script>
+</body>
+</html>
