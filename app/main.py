@@ -334,6 +334,12 @@ def mobile_notification_feed(after: Optional[int] = Query(None, ge=0), generatio
         return mobile_events.get_events(conn, after, generation)
 
 
+@app.get("/api/mobile/notifications")
+def mobile_notification_history(before: Optional[int] = Query(None, ge=1)):
+    with get_db_conn() as conn:
+        return mobile_events.notification_history(conn, before)
+
+
 @app.get("/api/history")
 def get_history(page: int = Query(1, ge=1), limit: int = Query(10, ge=1, le=100)):
     offset = (page - 1) * limit
@@ -461,7 +467,7 @@ def receive_water_alert(payload: AlertPayload):
             "action": payload.reason,
         }
     )
-    insert_history({**latest_state, "note": payload.message or "Cảnh báo cạn nước"}, "measurement")
+    insert_history({**latest_state, "note": payload.message or "Cảnh báo cạn nước"}, "device_alert")
     print(f"[ALERT] {payload.reason} | Nuoc: {payload.water_percent}%")
     return {"status": "ok"}
 
@@ -492,7 +498,7 @@ def receive_watering_done(payload: WateringDonePayload):
         {
             **latest_state,
             "note": f"Hoàn tất tưới ({payload.mode}, {payload.cycles_done} nhịp)",
-        }, "measurement"
+        }, "watering_done"
     )
     print(f"[WATERING DONE] mode={payload.mode} | reason={payload.reason} | cycles={payload.cycles_done}")
     return {"status": "ok"}
@@ -524,6 +530,15 @@ def control_check_now():
     pump_on = bool(sensors.get("pump_on", False))
 
     action = "PERIODIC_CHECK_LOW_WATER" if water_low else ("NO_WATER" if soil_pct >= target_moisture else "WATER_NOW")
+
+    if action == "WATER_NOW" and not pump_on:
+        try:
+            auto_res = requests.post(f"http://{ip}/pump/auto", timeout=4)
+            if auto_res.ok and auto_res.json().get("pump_on"):
+                pump_on = True
+        except Exception as e:
+            print(f"[ESP32] Khong kich hoat duoc tuoi tu dong: {e}")
+
     ts = now_str()
 
     latest_state.update(
@@ -543,7 +558,7 @@ def control_check_now():
             "action": action,
         }
     )
-    insert_history({**latest_state, "note": "Kiểm tra thủ công từ Dashboard"}, "measurement")
+    insert_history({**latest_state, "note": "Kiểm tra thủ công từ Dashboard"}, "manual_check")
     return latest_state
 
 
